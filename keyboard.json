@@ -34,13 +34,7 @@
       }
     },
     "transport": {
-      "protocol": "i2c",
-      "sync": {
-        "matrix_state": true,
-        "layer_state": true,
-        "modifiers": true,
-        "wpm": true
-      }
+      "protocol": "i2c"
     }
   },
   "layouts": {

@@ -303,7 +303,7 @@ pcbs:
     footprints:
       keyswitches:
         where: "/^mirror/"
-        what: mx
+        what: ceoloide/switch_gateron_ks27_ks33
         params:
           hotswap: true
           from: "{{column_net}}"

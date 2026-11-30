@@ -7,12 +7,16 @@ QMK firmware for Git Gud, a 64-key split ergonomic keyboard: 32 keys per half, a
 | Path | Purpose |
 | --- | --- |
 | `keyboard.json` | Hardware definition: pins, USB IDs, split transport, enabled features, physical layout |
-| `config.h` | Settings that have no `keyboard.json` equivalent (OLED size) |
+| `config.h` | Settings that have no `keyboard.json` equivalent (handedness from EEPROM, OLED size) |
 | `rules.mk` | Build options that have no `keyboard.json` equivalent |
-| `keymaps/via/keymap.c` | Keymap (4 layers) and OLED rendering |
-| `keymaps/via/rules.mk` | Enables VIA |
+| `keymaps/via/layers.h` | Layer names |
+| `keymaps/via/keymap.c` | Keymap (4 layers) and the LOWER + RAISE = ADJUST rule |
+| `keymaps/via/display.c` | OLED screen |
+| `keymaps/via/rules.mk` | Enables VIA and adds `display.c` to the build |
 | `keymaps/via/via.json` | VIA definition to load in usevia.app |
 | `latest-firmware/git_gud_via.hex` | The firmware currently flashed on both halves |
+| `latest-firmware/handedness-*.eep` | One-byte EEPROM images that tell each half which side it is |
+| `tools/oled-preview/` | Renders `display.c` to a PNG without flashing |
 | `hardware/ergogen.yml` | Ergogen source for the PCBs and case plates |
 
 ## Layers
@@ -22,9 +26,23 @@ QMK firmware for Git Gud, a 64-key split ergonomic keyboard: 32 keys per half, a
 | `_BASE` | default | QWERTY, arrows and Home/End in the inner columns |
 | `_LOWER` | hold `MO(_LOWER)` (right thumb) | F1–F11, brackets and parentheses, `=` `-`, undo/cut/copy/paste, Page Up/Down |
 | `_RAISE` | `TT(_RAISE)` (left thumb) | Arrow cluster on the left, numpad on the right |
-| `_ADJUST` | not reachable | Placeholder |
+| `_ADJUST` | LOWER and RAISE together | `QK_BOOT` on both Esc keys; mute/volume down/volume up on U/I/O, previous/play/next on J/K/L |
 
 The keymap in `keymap.c` is only the default. VIA stores its own copy in EEPROM, and that copy is what the keyboard uses. Flashing a new build resets the EEPROM copy to the default in `keymap.c`.
+
+## OLED screen
+
+![OLED preview](tools/oled-preview/preview.png)
+
+From top to bottom: bonfire logo, title (replaced by a CAPS badge while Caps Lock is on), current layer with a dot per layer, Control/Shift/Option/Command tiles that fill in while held, and words per minute with a graph of the last 28 seconds.
+
+Both OLEDs sit on the same I2C bus at the same address, so they always show the same picture. Only the USB half draws.
+
+To preview changes to `display.c` without flashing, render it to `tools/oled-preview/preview.png`:
+
+```powershell
+docker run --rm -v "${PWD}:/kb" -w /kb qmkfm/qmk_cli bash -c 'gcc -std=gnu11 -Wall -o /tmp/sim -Itools/oled-preview "-DQMK_KEYBOARD_H=\"sim.h\"" tools/oled-preview/main.c keymaps/via/display.c && /tmp/sim > /tmp/frames.txt && python3 tools/oled-preview/render.py /tmp/frames.txt tools/oled-preview/preview.png'
+```
 
 ## Building
 
@@ -44,9 +62,9 @@ docker run --rm -v qmk_src:/qmk -v "${PWD}:/kb:ro" -v "${PWD}/latest-firmware:/o
 
 ## Flashing
 
-Flash each half on its own, with only that half plugged into USB. Install AVRDUDE with `winget install AVRDudes.AVRDUDE`, then:
+Install AVRDUDE with `winget install AVRDudes.AVRDUDE`. Flash one half at a time, with only that half plugged into USB:
 
-1. Double-press the reset button on the half. Its bootloader shows up as a COM port (usually `COM3`) for about 8 seconds.
+1. Enter the bootloader: hold LOWER and RAISE and press Esc (`QK_BOOT`), or double-press the reset button. The bootloader shows up as a COM port (usually `COM3`) for about 8 seconds.
 2. Within that window, run:
 
 ```powershell
@@ -56,7 +74,16 @@ $avrdude = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\AVRDudes.AVRDUDE_Microso
 
 Call `avrdude.exe` through its install folder and pass `-C`. Through the `avrdude` command alias it cannot find its config file.
 
-Plug USB into the left half. There is no handedness setting, so whichever half is on USB is treated as the left half. The USB half's OLED shows layer and modifier status; the other half's OLED shows artwork.
+**Which half to flash.** The keymap and the OLED screen run only on the half plugged into USB; the other half just scans its keys. Changes to `keymap.c` or `display.c` therefore only need the USB half flashed. Changes to `keyboard.json`, `config.h` or `rules.mk` can change how the halves talk to each other, so flash both.
+
+**Handedness.** Each half reads its side from EEPROM (`EE_HANDS`), so either half can be the one plugged into USB. A new half, or one whose EEPROM was cleared, needs its side written once. Add the matching file to the command above:
+
+```powershell
+-U eeprom:w:latest-firmware/handedness-left.eep:i
+-U eeprom:w:latest-firmware/handedness-right.eep:i
+```
+
+These files write only the handedness byte (EEPROM address 14) and leave the rest of the EEPROM alone.
 
 ## VIA
 
