@@ -7,8 +7,9 @@ QMK firmware for Git Gud, a 64-key split ergonomic keyboard: 32 keys per half, a
 | Path | Purpose |
 | --- | --- |
 | `keyboard.json` | Hardware definition: pins, USB IDs, split transport, enabled features, physical layout |
-| `config.h` | Settings that have no `keyboard.json` equivalent (handedness from EEPROM, OLED size) |
+| `config.h` | Settings that have no `keyboard.json` equivalent: handedness from EEPROM, I2C speed and timeouts, OLED size, no MCU sleep during USB suspend |
 | `rules.mk` | Build options that have no `keyboard.json` equivalent |
+| `git_gud.c` | Frees a stuck I2C bus when the link to the other half drops |
 | `keymaps/via/layers.h` | Layer names |
 | `keymaps/via/keymap.c` | Keymap (4 layers) and the LOWER + RAISE = ADJUST rule |
 | `keymaps/via/display.c` | OLED screen |
@@ -44,6 +45,13 @@ To preview changes to `display.c` without flashing, render it to `tools/oled-pre
 docker run --rm -v "${PWD}:/kb" -w /kb qmkfm/qmk_cli bash -c 'gcc -std=gnu11 -Wall -o /tmp/sim -Itools/oled-preview "-DQMK_KEYBOARD_H=\"sim.h\"" tools/oled-preview/main.c keymaps/via/display.c && /tmp/sim > /tmp/frames.txt && python3 tools/oled-preview/render.py /tmp/frames.txt tools/oled-preview/preview.png'
 ```
 
+## Reliability
+
+The keyboard used to freeze in two ways. Both needed a USB replug to recover:
+
+- **After the PC slept or locked, with the screens blank.** While USB was suspended, the USB half put its MCU into power-down sleep and sometimes missed the resume. `NO_SUSPEND_POWER_DOWN` keeps the MCU awake while suspended (it still turns the OLEDs off and can wake the PC), and `usb.suspend_wakeup_delay` gives the halves 200 ms to settle after waking.
+- **Rarely, while typing, with the screens frozen on the last image.** A glitch on the I2C lines in the TRRS cable could leave the bus stuck. Every OLED and split transfer then waited out its timeout, so the keyboard barely scanned. The bus now runs at 100 kHz instead of 400 kHz, transfers time out after 20 ms instead of 100 ms, and `git_gud.c` frees a stuck bus once a second while the other half is unreachable: it clocks SCL up to 9 times, sends a STOP and resets the I2C peripheral.
+
 ## Building
 
 The firmware is built in the official QMK Docker image against qmk_firmware commit `863b30851949cf1f045328820d27bdc83d942190`.
@@ -57,7 +65,7 @@ docker run --rm -v qmk_src:/qmk -w /qmk qmkfm/qmk_cli bash -c 'git init -q . && 
 Build into `latest-firmware/`:
 
 ```powershell
-docker run --rm -v qmk_src:/qmk -v "${PWD}:/kb:ro" -v "${PWD}/latest-firmware:/out" qmkfm/qmk_cli bash -c 'rm -rf /qmk/keyboards/git_gud && mkdir /qmk/keyboards/git_gud && cp -r /kb/config.h /kb/rules.mk /kb/keyboard.json /kb/keymaps /qmk/keyboards/git_gud/ && cd /qmk && qmk compile -kb git_gud -km via && cp .build/git_gud_via.hex /out/'
+docker run --rm -v qmk_src:/qmk -v "${PWD}:/kb:ro" -v "${PWD}/latest-firmware:/out" qmkfm/qmk_cli bash -c 'rm -rf /qmk/keyboards/git_gud && mkdir /qmk/keyboards/git_gud && cp -r /kb/config.h /kb/rules.mk /kb/keyboard.json /kb/git_gud.c /kb/keymaps /qmk/keyboards/git_gud/ && cd /qmk && qmk compile -kb git_gud -km via && cp .build/git_gud_via.hex /out/'
 ```
 
 ## Flashing

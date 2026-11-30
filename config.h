@@ -2,4 +2,10 @@
 
 #define EE_HANDS
 
+#define F_SCL 100000UL
+#define SLAVE_I2C_TIMEOUT 20
+
 #define OLED_DISPLAY_128X32
+#define OLED_I2C_TIMEOUT 20
+
+#define NO_SUSPEND_POWER_DOWN

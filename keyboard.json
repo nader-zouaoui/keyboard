@@ -23,7 +23,8 @@
   "usb": {
     "device_version": "1.0.0",
     "vid": "0xCE3D",
-    "pid": "0xBC43"
+    "pid": "0xBC43",
+    "suspend_wakeup_delay": 200
   },
   "split": {
     "enabled": true,
