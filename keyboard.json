@@ -1,19 +1,25 @@
 {
   "manufacturer": "Nader Zouaoui",
   "keyboard_name": "Git Gud",
-  "maintainer": "nader.zouauoi",
+  "maintainer": "nader-zouaoui",
   "development_board": "promicro",
   "diode_direction": "COL2ROW",
+  "build": {
+    "lto": true
+  },
   "features": {
+    "console": true,
     "extrakey": true,
+    "magic": false,
+    "mousekey": false,
     "nkro": true,
-    "oled": true
+    "oled": true,
+    "wpm": true
   },
   "matrix_pins": {
     "cols": ["C6", "D7", "E6", "B4", "B5", "D4", "B6"],
     "rows": ["F4", "F5", "F6", "F7", "B1"]
   },
-  "url": "",
   "usb": {
     "device_version": "1.0.0",
     "vid": "0xCE3D",
@@ -29,9 +35,11 @@
     },
     "transport": {
       "protocol": "i2c",
-
       "sync": {
-        "matrix_state": true
+        "matrix_state": true,
+        "layer_state": true,
+        "modifiers": true,
+        "wpm": true
       }
     }
   },
@@ -44,7 +52,6 @@
         { "matrix": [0, 3], "x": 3, "y": 0.25 },
         { "matrix": [0, 4], "x": 4, "y": 0 },
         { "matrix": [0, 5], "x": 5, "y": 0 },
-
         { "matrix": [1, 0], "x": 0, "y": 1 },
         { "matrix": [1, 1], "x": 1, "y": 1 },
         { "matrix": [1, 2], "x": 2, "y": 1.35 },
@@ -52,7 +59,6 @@
         { "matrix": [1, 4], "x": 4, "y": 0.7 },
         { "matrix": [1, 5], "x": 5, "y": 0.85 },
         { "matrix": [1, 6], "x": 6, "y": 1.2 },
-
         { "matrix": [2, 0], "x": 0, "y": 2 },
         { "matrix": [2, 1], "x": 1, "y": 2 },
         { "matrix": [2, 2], "x": 2, "y": 2.35 },
@@ -60,7 +66,6 @@
         { "matrix": [2, 4], "x": 4, "y": 1.7 },
         { "matrix": [2, 5], "x": 5, "y": 1.85 },
         { "matrix": [2, 6], "x": 6, "y": 2.2 },
-
         { "matrix": [3, 0], "x": 0, "y": 3 },
         { "matrix": [3, 1], "x": 1, "y": 3 },
         { "matrix": [3, 2], "x": 2, "y": 3.35 },
@@ -68,10 +73,8 @@
         { "matrix": [3, 4], "x": 4, "y": 2.7 },
         { "matrix": [3, 5], "x": 5, "y": 2.85 },
         { "matrix": [3, 6], "x": 6, "y": 3.2 },
-
         { "matrix": [4, 3], "x": 3, "y": 4.25 },
         { "matrix": [4, 4], "x": 4, "y": 3.7 },
-
         { "matrix": [4, 5], "x": 5.3, "y": 4.6 },
         { "matrix": [4, 6], "x": 6.6, "y": 5, "w": 1.5 },
         { "matrix": [4, 2], "x": 8.1, "y": 4.6, "w": 1.5 },
@@ -82,7 +85,6 @@
         { "matrix": [5, 3], "x": 3, "y": 0.25 },
         { "matrix": [5, 4], "x": 4, "y": 0 },
         { "matrix": [5, 5], "x": 5, "y": 0 },
-
         { "matrix": [6, 0], "x": 0, "y": 1 },
         { "matrix": [6, 1], "x": 1, "y": 1 },
         { "matrix": [6, 2], "x": 2, "y": 1.35 },
@@ -90,7 +92,6 @@
         { "matrix": [6, 4], "x": 4, "y": 0.7 },
         { "matrix": [6, 5], "x": 5, "y": 0.85 },
         { "matrix": [6, 6], "x": 6, "y": 1.2 },
-
         { "matrix": [7, 0], "x": 0, "y": 2 },
         { "matrix": [7, 1], "x": 1, "y": 2 },
         { "matrix": [7, 2], "x": 2, "y": 2.35 },
@@ -98,7 +99,6 @@
         { "matrix": [7, 4], "x": 4, "y": 1.7 },
         { "matrix": [7, 5], "x": 5, "y": 1.85 },
         { "matrix": [7, 6], "x": 6, "y": 2.2 },
-
         { "matrix": [8, 0], "x": 0, "y": 3 },
         { "matrix": [8, 1], "x": 1, "y": 3 },
         { "matrix": [8, 2], "x": 2, "y": 3.35 },
@@ -106,10 +106,8 @@
         { "matrix": [8, 4], "x": 4, "y": 2.7 },
         { "matrix": [8, 5], "x": 5, "y": 2.85 },
         { "matrix": [8, 6], "x": 6, "y": 3.2 },
-
         { "matrix": [9, 3], "x": 3, "y": 4.25 },
         { "matrix": [9, 4], "x": 4, "y": 3.7 },
-
         { "matrix": [9, 5], "x": 5.3, "y": 4.6 },
         { "matrix": [9, 6], "x": 6.6, "y": 5, "w": 1.5 },
         { "matrix": [9, 2], "x": 8.1, "y": 4.6, "w": 1.5 }

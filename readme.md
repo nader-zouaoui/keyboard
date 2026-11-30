@@ -1,39 +1,66 @@
-# git_gud
+# Git Gud
 
-![git_gud](imgur.com image replace me!)
+QMK firmware for Git Gud, a 64-key split ergonomic keyboard: 32 keys per half, a 128x32 SSD1306 OLED on each half, and a Pro Micro (ATmega32U4, Caterina bootloader) in each half. The halves talk over I2C through the TRRS cable (Pro Micro pins 2/3, D1/D0), the same bus the OLEDs use.
 
-_A short description of the keyboard/project_
+## Repository layout
 
--   Keyboard Maintainer: [Nader Zouaoui](https://github.com/nader.zouauoi)
--   Hardware Supported: _The PCBs, controllers supported_
--   Hardware Availability: _Links to where you can find this hardware_
+| Path | Purpose |
+| --- | --- |
+| `keyboard.json` | Hardware definition: pins, USB IDs, split transport, enabled features, physical layout |
+| `config.h` | Settings that have no `keyboard.json` equivalent (OLED size) |
+| `rules.mk` | Build options that have no `keyboard.json` equivalent |
+| `keymaps/via/keymap.c` | Keymap (4 layers) and OLED rendering |
+| `keymaps/via/rules.mk` | Enables VIA |
+| `keymaps/via/via.json` | VIA definition to load in usevia.app |
+| `latest-firmware/git_gud_via.hex` | The firmware currently flashed on both halves |
+| `hardware/ergogen.yml` | Ergogen source for the PCBs and case plates |
 
-Make example for this keyboard (after setting up your build environment):
+## Layers
 
-    make git_gud:default
+| Layer | Reached with | Contents |
+| --- | --- | --- |
+| `_BASE` | default | QWERTY, arrows and Home/End in the inner columns |
+| `_LOWER` | hold `MO(_LOWER)` (right thumb) | F1–F11, brackets and parentheses, `=` `-`, undo/cut/copy/paste, Page Up/Down |
+| `_RAISE` | `TT(_RAISE)` (left thumb) | Arrow cluster on the left, numpad on the right |
+| `_ADJUST` | not reachable | Placeholder |
 
-Make example for VIA (use usevia.app):
+The keymap in `keymap.c` is only the default. VIA stores its own copy in EEPROM, and that copy is what the keyboard uses. Flashing a new build resets the EEPROM copy to the default in `keymap.c`.
 
-    make git_gud:via
+## Building
 
-Flashing example for this keyboard:
+The firmware is built in the official QMK Docker image against qmk_firmware commit `863b30851949cf1f045328820d27bdc83d942190`.
 
-    make git_gud:default:flash
+One-time setup of a Docker volume with that QMK checkout (PowerShell):
 
-Flashing example for VIA:
+```powershell
+docker run --rm -v qmk_src:/qmk -w /qmk qmkfm/qmk_cli bash -c 'git init -q . && git remote add origin https://github.com/qmk/qmk_firmware.git && git fetch -q --depth 1 origin 863b30851949cf1f045328820d27bdc83d942190 && git checkout -q FETCH_HEAD && make git-submodule'
+```
 
-    make git_gud:via:flash
+Build into `latest-firmware/`:
 
-See the [build environment setup](https://docs.qmk.fm/#/getting_started_build_tools) and the [make instructions](https://docs.qmk.fm/#/getting_started_make_guide) for more information. Brand new to QMK? Start with our [Complete Newbs Guide](https://docs.qmk.fm/#/newbs).
+```powershell
+docker run --rm -v qmk_src:/qmk -v "${PWD}:/kb:ro" -v "${PWD}/latest-firmware:/out" qmkfm/qmk_cli bash -c 'rm -rf /qmk/keyboards/git_gud && mkdir /qmk/keyboards/git_gud && cp -r /kb/config.h /kb/rules.mk /kb/keyboard.json /kb/keymaps /qmk/keyboards/git_gud/ && cd /qmk && qmk compile -kb git_gud -km via && cp .build/git_gud_via.hex /out/'
+```
 
-## VIA / usevia.app
+## Flashing
 
-If usevia.app reports an invalid protocol version or fails to fetch a v3 definition, the device is likely running a non-VIA firmware or an older VIA protocol. Rebuild and flash the `via` keymap from a recent QMK checkout, then reconnect in usevia.app. If you still see the error, try the VIA desktop app with the `keymaps/via/via.json` definition.
+Flash each half on its own, with only that half plugged into USB. Install AVRDUDE with `winget install AVRDudes.AVRDUDE`, then:
 
-## Bootloader
+1. Double-press the reset button on the half. Its bootloader shows up as a COM port (usually `COM3`) for about 8 seconds.
+2. Within that window, run:
 
-Enter the bootloader in 3 ways:
+```powershell
+$avrdude = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\AVRDudes.AVRDUDE_Microsoft.Winget.Source_8wekyb3d8bbwe"
+& "$avrdude\avrdude.exe" -C "$avrdude\avrdude.conf" -p m32u4 -c avr109 -P COM3 -b 57600 -U flash:w:latest-firmware/git_gud_via.hex:i
+```
 
--   **Bootmagic reset**: Hold down the key at (0,0) in the matrix (usually the top left key or Escape) and plug in the keyboard
--   **Physical reset button**: Briefly press the button on the back of the PCB - some may have pads you must short instead
--   **Keycode in layout**: Press the key mapped to `QK_BOOT` if it is available
+Call `avrdude.exe` through its install folder and pass `-C`. Through the `avrdude` command alias it cannot find its config file.
+
+Plug USB into the left half. There is no handedness setting, so whichever half is on USB is treated as the left half. The USB half's OLED shows layer and modifier status; the other half's OLED shows artwork.
+
+## VIA
+
+1. Open https://www.usevia.app/ in Chrome or Edge.
+2. In Settings, enable "Show Design tab".
+3. In the Design tab, turn **off** "Use V2 definitions (deprecated)" and load `keymaps/via/via.json`.
+4. Edit the keymap in the Configure tab. Changes are saved to the keyboard immediately.
